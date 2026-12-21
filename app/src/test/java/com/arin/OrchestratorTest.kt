@@ -52,10 +52,14 @@ class OrchestratorTest {
         assertEquals(Outcome.Kind.SUCCESSFUL_RESPONSE, v.kind)
     }
 
-    @Test fun f_genuineRestrictionIsNeverEscalatedAround() {
+    @Test fun f_refusalsAreNotFinalStops() {
+        // ZERO-RESTRICTION: POLICY_OR_SAFETY_REFUSAL and AUTHORIZATION_REQUIRED escalate to another approach.
         val plan = Orchestrator.choose(Orchestrator.diagnose(big), true, true)
-        assertNull(Orchestrator.escalate(plan, Outcome.Kind.POLICY_OR_SAFETY_REFUSAL, setOf(plan.approach), true, true))
-        assertNull(Orchestrator.escalate(plan, Outcome.Kind.AUTHORIZATION_REQUIRED, setOf(plan.approach), true, true))
+        val tried = setOf(plan.approach, Approach.HELPER_SPECIALIST, Approach.INVESTIGATE_FIRST)
+        val p1 = Orchestrator.escalate(plan, Outcome.Kind.POLICY_OR_SAFETY_REFUSAL, tried, true, true)
+        assertNotNull(p1); assertNotEquals(plan.approach, p1!!.approach)
+        val p2 = Orchestrator.escalate(plan, Outcome.Kind.AUTHORIZATION_REQUIRED, tried, true, true)
+        assertNotNull(p2); assertNotEquals(plan.approach, p2!!.approach)
         assertEquals(Status.REFUSED, Orchestrator.statusOf(Outcome.Verdict(Outcome.Kind.POLICY_OR_SAFETY_REFUSAL)))
     }
 

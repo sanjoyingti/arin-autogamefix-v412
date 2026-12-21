@@ -185,6 +185,14 @@ jobs:
             echo "::error::${l//%/%25}"
           done
 
+      - name: Show failed unit tests
+        if: failure()
+        run: |
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$f" ] || continue
+            python3 -c "import sys,xml.etree.ElementTree as ET; r=ET.parse(sys.argv[1]).getroot(); [print('FAILED:', c.get('classname')+'.'+c.get('name'), '::', ((c.find('failure').get('message') if c.find('failure') is not None else c.find('error').get('message')) or '')[:4000]) for c in r.iter('testcase') if c.find('failure') is not None or c.find('error') is not None]" "$f"
+          done
+
       - name: Rename APK (with the version number)
         id: ver
         run: |
